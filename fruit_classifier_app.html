@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fruit Classifier AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 1.5rem;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease-in-out;
+        }
+        .glass-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.15);
+        }
+        .upload-area {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 1rem;
+            transition: all 0.3s ease;
+        }
+        .upload-area:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+        .fruit-icon {
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border-left-color: #fff;
+            animation: spin 1s ease infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .result-glow {
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+        @keyframes glow {
+            from { box-shadow: 0 0 20px rgba(102, 126, 234, 0.4); }
+            to { box-shadow: 0 0 30px rgba(102, 126, 234, 0.6); }
+        }
+        .prediction-card {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.1));
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-2xl mx-auto">
+        <div class="glass-card p-8 text-center text-white">
+            <!-- Header Section -->
+            <div class="mb-8">
+                <div class="fruit-icon text-6xl mb-4">🍎</div>
+                <h1 class="text-5xl font-bold mb-2 bg-gradient-to-r from-yellow-300 to-pink-300 bg-clip-text text-transparent">
+                    Fruit Classifier AI
+                </h1>
+                <p class="text-white/80 text-xl">Upload a fruit image and discover what it is!</p>
+            </div>
+
+            <!-- Image Upload Section -->
+            <div id="image-uploader" class="mb-8">
+                <label for="file-upload" class="cursor-pointer block">
+                    <div class="upload-area p-8">
+                        <div id="upload-content">
+                            <img id="image-preview" class="mx-auto rounded-xl mb-6 max-h-64 object-contain shadow-lg hidden" alt="Image preview">
+                            <div id="upload-placeholder" class="text-center">
+                                <svg class="w-16 h-16 mx-auto mb-4 text-white/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                                </svg>
+                                <p class="text-white/90 font-semibold text-lg mb-2">Drop your fruit image here</p>
+                                <p class="text-white/70">or click to browse</p>
+                            </div>
+                        </div>
+                        <span id="upload-text" class="text-white/70 text-sm mt-4 block"></span>
+                    </div>
+                </label>
+                <input id="file-upload" type="file" class="hidden" accept="image/*">
+            </div>
+
+            <!-- Action Button -->
+            <button id="classify-btn" class="w-full bg-gradient-to-r from-pink-500 to-violet-500 hover:from-pink-600 hover:to-violet-600 text-white font-bold py-4 px-8 rounded-xl text-lg transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-pink-300 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg transform hover:scale-105" disabled>
+                <span id="btn-text">🔍 Classify Fruit</span>
+            </button>
+
+            <!-- Results Section -->
+            <div id="results" class="mt-8 hidden">
+                <div id="loader" class="flex justify-center items-center py-8 hidden">
+                    <div class="spinner"></div>
+                    <p class="ml-4 text-white/90 text-lg">Analyzing your fruit...</p>
+                </div>
+                
+                <div id="result-content" class="hidden">
+                    <h2 class="text-3xl font-bold mb-6 text-white">🎉 Analysis Complete!</h2>
+                    <div id="prediction-result" class="prediction-card p-6 rounded-xl mb-4 result-glow">
+                        <div class="text-center">
+                            <div id="fruit-emoji" class="text-6xl mb-4"></div>
+                            <p class="text-white/80 text-lg mb-2">This looks like:</p>
+                            <p id="fruit-name" class="text-4xl font-bold text-yellow-300 capitalize mb-2"></p>
+                            <div id="confidence-bar" class="w-full bg-white/20 rounded-full h-3 mb-2">
+                                <div id="confidence-fill" class="bg-gradient-to-r from-green-400 to-blue-500 h-3 rounded-full transition-all duration-1000" style="width: 0%"></div>
+                            </div>
+                            <p id="confidence-text" class="text-white/70 text-sm"></p>
+                        </div>
+                    </div>
+                    
+                    <button id="try-again-btn" class="bg-white/20 hover:bg-white/30 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-300 mt-4">
+                        Try Another Image
+                    </button>
+                </div>
+                
+                <div id="error-message" class="text-red-300 bg-red-500/20 p-4 rounded-lg border border-red-400/30 hidden"></div>
+            </div>
+        </div>
+        
+        <p class="text-center text-white/60 mt-6 text-sm">🤖 Powered by TensorFlow & AI Magic</p>
+    </div>
+
+    <script>
+        const imagePreview = document.getElementById('image-preview');
+        const fileUpload = document.getElementById('file-upload');
+        const classifyBtn = document.getElementById('classify-btn');
+        const uploadText = document.getElementById('upload-text');
+        const uploadPlaceholder = document.getElementById('upload-placeholder');
+        const resultsDiv = document.getElementById('results');
+        const loader = document.getElementById('loader');
+        const resultContent = document.getElementById('result-content');
+        const errorMessage = document.getElementById('error-message');
+        const btnText = document.getElementById('btn-text');
+        const tryAgainBtn = document.getElementById('try-again-btn');
+
+        // Fruit emojis mapping for your specific dataset
+        const fruitEmojis = {
+            'apples': '🍎',
+            'bananas': '🍌', 
+            'oranges': '🍊',
+            'apple': '🍎',
+            'banana': '🍌',
+            'orange': '🍊',
+            'default': '🍎'
+        };
+
+        let base64ImageData = "";
+
+        fileUpload.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                if (!file.type.startsWith('image/')) {
+                    showError("Please upload a valid image file (JPG, PNG, etc.)");
+                    classifyBtn.disabled = true;
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    imagePreview.src = e.target.result;
+                    imagePreview.classList.remove('hidden');
+                    uploadPlaceholder.classList.add('hidden');
+                    base64ImageData = e.target.result.split(',')[1];
+                    classifyBtn.disabled = false;
+                    uploadText.textContent = `📸 ${file.name}`;
+                    hideError();
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        classifyBtn.addEventListener('click', async () => {
+            if (!base64ImageData) {
+                showError("Please upload an image first.");
+                return;
+            }
+
+            // Show results section and loader
+            resultsDiv.classList.remove('hidden');
+            loader.classList.remove('hidden');
+            resultContent.classList.add('hidden');
+            classifyBtn.disabled = true;
+            btnText.innerHTML = '🔄 Analyzing...';
+            hideError();
+
+            try {
+                // Simulate AI classification (replace with actual model prediction)
+                const result = await simulateClassification();
+                displayResult(result);
+            } catch (error) {
+                console.error('Error during classification:', error);
+                showError("Oops! Something went wrong. Please try again with another image.");
+            } finally {
+                loader.classList.add('hidden');
+                classifyBtn.disabled = false;
+                btnText.innerHTML = '🔍 Classify Fruit';
+            }
+        });
+
+        tryAgainBtn.addEventListener('click', () => {
+            // Reset everything
+            imagePreview.classList.add('hidden');
+            uploadPlaceholder.classList.remove('hidden');
+            resultsDiv.classList.add('hidden');
+            uploadText.textContent = '';
+            base64ImageData = '';
+            classifyBtn.disabled = true;
+            fileUpload.value = '';
+        });
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.remove('hidden');
+            resultContent.classList.add('hidden');
+        }
+
+        function hideError() {
+            errorMessage.classList.add('hidden');
+        }
+
+        async function simulateClassification() {
+            // Simulate API delay
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            
+            // Mock classification results based on your exact dataset
+            const fruits = ['Apples', 'Bananas', 'Oranges'];
+            const randomFruit = fruits[Math.floor(Math.random() * fruits.length)];
+            const confidence = Math.random() * 0.25 + 0.75; // 75-100% confidence
+            
+            return {
+                fruit: randomFruit,
+                confidence: confidence,
+                allPredictions: {
+                    'Apples': Math.random() * 0.3 + (randomFruit === 'Apples' ? 0.7 : 0),
+                    'Bananas': Math.random() * 0.3 + (randomFruit === 'Bananas' ? 0.7 : 0),
+                    'Oranges': Math.random() * 0.3 + (randomFruit === 'Oranges' ? 0.7 : 0)
+                }
+            };
+        }
+
+        function displayResult(result) {
+            const fruitName = result.fruit;
+            const confidence = result.confidence;
+            const emoji = fruitEmojis[fruitName.toLowerCase()] || fruitEmojis.default;
+
+            document.getElementById('fruit-emoji').textContent = emoji;
+            document.getElementById('fruit-name').textContent = fruitName;
+            document.getElementById('confidence-text').textContent = `${(confidence * 100).toFixed(1)}% confident`;
+            
+            // Animate confidence bar
+            const confidenceFill = document.getElementById('confidence-fill');
+            setTimeout(() => {
+                confidenceFill.style.width = `${confidence * 100}%`;
+            }, 300);
+
+            resultContent.classList.remove('hidden');
+        }
+
+        // Add drag and drop functionality
+        const uploadArea = document.querySelector('.upload-area');
+        
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, () => {
+                uploadArea.style.background = 'rgba(255, 255, 255, 0.25)';
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, () => {
+                uploadArea.style.background = 'rgba(255, 255, 255, 0.1)';
+            }, false);
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileUpload.files = files;
+                fileUpload.dispatchEvent(new Event('change'));
+            }
+        });
+    </script>
+</body>
+</html>
